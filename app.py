@@ -36,6 +36,10 @@ def run(data):
         relatos[exibicao] = texto(referencia)
     if len(relatos) < 2:
         raise ValueError("Inclua pelo menos dois relatos.")
+    diagnostico = data.get("diagnostico", False)
+    if not isinstance(diagnostico, bool):
+        raise ValueError("O campo diagnostico deve ser booleano.")
+    contagens = dict.fromkeys(relatos, 0) if diagnostico else None
     matriz, comuns, exclusivos = [], [], {}
     for detalhe in data["detalhes"]:
         item = texto(detalhe["item"])
@@ -43,12 +47,27 @@ def run(data):
         if not chaves or chaves - nomes_por_chave.keys():
             raise ValueError("Cada detalhe deve apontar para relatos registrados.")
         em = {nomes_por_chave[chave] for chave in chaves}
+        if contagens is not None:
+            for nome in em:
+                contagens[nome] += 1
         matriz.append({"item": item, "presenca": {nome: nome in em for nome in relatos}})
         if len(em) == len(relatos):
             comuns.append(item)
         if len(em) == 1:
             exclusivos.setdefault(next(iter(em)), []).append(item)
-    return {"relatos": relatos, "matriz": matriz, "comuns": comuns, "exclusivos": exclusivos}
+    resultado = {"relatos": relatos, "matriz": matriz, "comuns": comuns, "exclusivos": exclusivos}
+    if contagens is not None:
+        total = len(matriz)
+        resultado["estatisticas"] = {
+            nome: {
+                "observados": quantidade,
+                "nao_registrados": total - quantidade,
+                "exclusivos": len(exclusivos.get(nome, [])),
+                "percentual_registrado": round(100 * quantidade / total, 1) if total else 0.0,
+            }
+            for nome, quantidade in contagens.items()
+        }
+    return resultado
 
 
 import argparse

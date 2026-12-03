@@ -31,6 +31,19 @@ Também é possível encadear a ferramenta com outro comando usando `-` como ent
 cat exemplo.json | python app.py -
 ```
 
+## Diagnóstico das anotações
+
+Adicione `"diagnostico": true` ao objeto de entrada para incluir em
+`estatisticas` os totais observados, não registrados e exclusivos de cada
+relato, além da porcentagem de anotações em que ele foi marcado. O
+denominador é o número de anotações fornecidas; sem anotações, o percentual
+é zero. Uma anotação conta no máximo uma vez para cada relato, mesmo se
+o nome aparecer com grafias diferentes na mesma lista.
+
+Esses dados descrevem apenas o que o leitor registrou. Não afirmam que um
+detalhe está ausente do texto bíblico nem medem a completude dos relatos.
+Sem a opção, o JSON continua igual. O CSV sempre contém apenas a matriz.
+
 ## Código e roteiro de estudo
 
 Como diferenciar na saída uma observação ausente de uma divergência explícita entre relatos? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
