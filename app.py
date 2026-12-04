@@ -18,7 +18,7 @@ def chave_relato(nome):
     return " ".join("".join(c for c in normalizado if not combining(c)).split())
 
 
-def run(data):
+def run(data, *, incluir_estatisticas=False):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["detalhes"], list) or any(not isinstance(item, dict) for item in data["detalhes"]):
@@ -39,7 +39,7 @@ def run(data):
     diagnostico = data.get("diagnostico", False)
     if not isinstance(diagnostico, bool):
         raise ValueError("O campo diagnostico deve ser booleano.")
-    contagens = dict.fromkeys(relatos, 0) if diagnostico else None
+    contagens = dict.fromkeys(relatos, 0) if diagnostico or incluir_estatisticas else None
     matriz, comuns, exclusivos = [], [], {}
     for detalhe in data["detalhes"]:
         item = texto(detalhe["item"])
@@ -73,7 +73,7 @@ def run(data):
 import argparse
 from contextlib import nullcontext
 import sys
-from relatorio_csv import escrever_csv
+from relatorio_csv import escrever_csv, escrever_estatisticas_csv
 import json
 from pathlib import Path
 from unicodedata import combining, normalize
@@ -98,7 +98,9 @@ MAX_JSON_BYTES = 1_000_000
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
-    parser.add_argument("--csv", action="store_true", help="Exportar a presença de cada detalhe nos relatos em CSV")
+    saida = parser.add_mutually_exclusive_group()
+    saida.add_argument("--csv", action="store_true", help="Exportar a presença de cada detalhe nos relatos em CSV")
+    saida.add_argument("--csv-estatisticas", action="store_true", help="Exportar uma linha de diagnóstico por relato")
     args = parser.parse_args()
 
     try:
@@ -114,7 +116,7 @@ def main():
             )
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
-        result = run(data)
+        result = run(data, incluir_estatisticas=args.csv_estatisticas)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
@@ -123,6 +125,8 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     if args.csv:
         escrever_csv(result, sys.stdout)
+    elif args.csv_estatisticas:
+        escrever_estatisticas_csv(result, sys.stdout)
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
 
