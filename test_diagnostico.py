@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -63,6 +65,42 @@ class DiagnosticoCliTests(unittest.TestCase):
         self.assertEqual(csv_padrao.returncode, 0, csv_padrao.stderr)
         self.assertEqual(csv_com_diagnostico.returncode, 0, csv_com_diagnostico.stderr)
         self.assertEqual(csv_padrao.stdout, csv_com_diagnostico.stdout)
+
+    def test_csv_estatisticas_usa_o_mesmo_diagnostico_sem_exigir_flag_no_json(self):
+        dados = self.base()
+        dados["diagnostico"] = False
+        resultado = self.executar(dados, "--csv-estatisticas")
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        linhas = list(csv.reader(io.StringIO(resultado.stdout.decode("utf-8")), delimiter=";"))
+        self.assertEqual(linhas, [
+            ["relato", "referencia", "observados", "nao_registrados", "exclusivos", "percentual_registrado"],
+            ["Relato Á", "Referência A", "2", "1", "1", "66.7"],
+            ["Relato B", "Referência B", "2", "1", "1", "66.7"],
+            ["Relato C", "Referência C", "0", "3", "0", "0.0"],
+        ])
+        dados["diagnostico"] = True
+        self.assertEqual(self.executar(dados, "--csv-estatisticas").stdout, resultado.stdout)
+
+    def test_csv_estatisticas_inclui_relato_sem_anotacoes(self):
+        dados = self.base()
+        dados["detalhes"] = []
+        resultado = self.executar(dados, "--csv-estatisticas")
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        linhas = list(csv.reader(io.StringIO(resultado.stdout.decode("utf-8")), delimiter=";"))
+        self.assertEqual(len(linhas), 4)
+        self.assertTrue(all(linha[2:] == ["0", "0", "0", "0.0"] for linha in linhas[1:]))
+
+    def test_csv_estatisticas_preserva_validacao_e_nao_combina_com_csv(self):
+        dados = self.base()
+        dados["diagnostico"] = "sim"
+        for entrada, opcoes in (
+            (dados, ("--csv-estatisticas",)),
+            (self.base(), ("--csv", "--csv-estatisticas")),
+        ):
+            with self.subTest(opcoes=opcoes):
+                resultado = self.executar(entrada, *opcoes)
+                self.assertEqual(resultado.returncode, 2)
+                self.assertEqual(resultado.stdout, b"")
 
     def test_rejeita_opcao_que_nao_e_booleana(self):
         for valor in (None, 1, "true"):

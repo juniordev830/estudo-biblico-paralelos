@@ -42,7 +42,14 @@ o nome aparecer com grafias diferentes na mesma lista.
 
 Esses dados descrevem apenas o que o leitor registrou. Não afirmam que um
 detalhe está ausente do texto bíblico nem medem a completude dos relatos.
-Sem a opção, o JSON continua igual. O CSV sempre contém apenas a matriz.
+Sem a opção, o JSON continua igual. A opção `--csv` continua exportando apenas a matriz.
+
+Para levar o diagnóstico a uma planilha, use
+`python app.py exemplo.json --csv-estatisticas > estatisticas.csv`. Esse
+modo calcula o diagnóstico mesmo sem a opção no JSON e grava uma linha por
+relato, inclusive relatos sem registros. As colunas são relato, referência,
+quantidades observadas, não registradas e exclusivas, e percentual registrado
+(com ponto decimal). Não combine `--csv-estatisticas` com `--csv`.
 
 ## Código e roteiro de estudo
 
