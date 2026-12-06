@@ -42,7 +42,9 @@ o nome aparecer com grafias diferentes na mesma lista.
 
 Esses dados descrevem apenas o que o leitor registrou. Não afirmam que um
 detalhe está ausente do texto bíblico nem medem a completude dos relatos.
-Sem a opção, o JSON continua igual. A opção `--csv` continua exportando apenas a matriz.
+Sem a opção, o JSON continua igual. Para incluir o diagnóstico sem editar
+o arquivo, use `python app.py exemplo.json --diagnostico`. O argumento vale
+apenas para a saída JSON; consulte o [contrato](docs/specs/diagnostico-na-cli.md). A opção `--csv` continua exportando apenas a matriz.
 
 Para levar o diagnóstico a uma planilha, use
 `python app.py exemplo.json --csv-estatisticas > estatisticas.csv`. Esse
