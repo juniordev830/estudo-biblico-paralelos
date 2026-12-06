@@ -101,6 +101,7 @@ def main():
     saida = parser.add_mutually_exclusive_group()
     saida.add_argument("--csv", action="store_true", help="Exportar a presença de cada detalhe nos relatos em CSV")
     saida.add_argument("--csv-estatisticas", action="store_true", help="Exportar uma linha de diagnóstico por relato")
+    saida.add_argument("--diagnostico", action="store_true", help="Incluir o diagnóstico na saída JSON")
     args = parser.parse_args()
 
     try:
@@ -116,7 +117,7 @@ def main():
             )
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
-        result = run(data, incluir_estatisticas=args.csv_estatisticas)
+        result = run(data, incluir_estatisticas=args.csv_estatisticas or args.diagnostico)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
