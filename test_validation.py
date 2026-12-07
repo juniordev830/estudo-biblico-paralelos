@@ -64,3 +64,30 @@ class InputValidationTest(unittest.TestCase):
                 self.data["relatos"] = value
                 with self.assertRaises(ValueError):
                     run(self.data)
+
+
+    def test_cli_recusa_relato_com_nome_vazio_apos_normalizacao(self):
+        dados = {
+            "relatos": {"Mateus": "Mateus 14", "\u0301": "Marcos 6"},
+            "detalhes": [{"item": "Uma observação", "em": ["\u0300"]}],
+        }
+        resultado = subprocess.run(
+            [sys.executable, str(ROOT / "app.py"), "-", "--csv-estatisticas"],
+            input=json.dumps(dados), capture_output=True, encoding="utf-8",
+        )
+        self.assertEqual(resultado.returncode, 2, resultado.stderr)
+        self.assertEqual(resultado.stdout, "")
+        self.assertIn("nome do relato", resultado.stderr)
+
+    def test_cli_recusa_referencia_a_relato_sem_nome_normalizado(self):
+        dados = {
+            "relatos": {"Mateus": "Mateus 14", "Marcos": "Marcos 6"},
+            "detalhes": [{"item": "Uma observação", "em": ["\u0301"]}],
+        }
+        resultado = subprocess.run(
+            [sys.executable, str(ROOT / "app.py"), "-"],
+            input=json.dumps(dados), capture_output=True, encoding="utf-8",
+        )
+        self.assertEqual(resultado.returncode, 2, resultado.stderr)
+        self.assertEqual(resultado.stdout, "")
+        self.assertIn("nome do relato", resultado.stderr)
