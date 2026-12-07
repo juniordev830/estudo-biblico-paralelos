@@ -15,7 +15,10 @@ def textos(items):
 
 def chave_relato(nome):
     normalizado = normalize("NFKD", texto(nome).casefold())
-    return " ".join("".join(c for c in normalizado if not combining(c)).split())
+    chave = " ".join("".join(c for c in normalizado if not combining(c)).split())
+    if not chave:
+        raise ValueError("O nome do relato deve manter texto após normalização.")
+    return chave
 
 
 def run(data, *, incluir_estatisticas=False):
