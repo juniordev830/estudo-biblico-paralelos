@@ -67,3 +67,12 @@ quantidades observadas, não registradas e exclusivas, e percentual registrado
 Como diferenciar na saída uma observação ausente de uma divergência explícita entre relatos? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+
+## Descontar observações repetidas
+
+Use `python app.py exemplo.json --sem-duplicatas` para contar uma única vez
+linhas com o mesmo texto (após tirar espaços das pontas) e os mesmos relatos,
+independentemente da ordem dos relatos em cada linha. Se o texto ou o conjunto
+de relatos for diferente, as duas observações continuam no relatório. A opção
+funciona com JSON, `--csv` e `--csv-estatisticas` e não modifica o arquivo.

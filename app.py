@@ -25,7 +25,7 @@ def chave_relato(nome):
     return chave
 
 
-def run(data, *, incluir_estatisticas=False):
+def run(data, *, incluir_estatisticas=False, deduplicar=False):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["detalhes"], list) or any(not isinstance(item, dict) for item in data["detalhes"]):
@@ -48,11 +48,17 @@ def run(data, *, incluir_estatisticas=False):
         raise ValueError("O campo diagnostico deve ser booleano.")
     contagens = dict.fromkeys(relatos, 0) if diagnostico or incluir_estatisticas else None
     matriz, comuns, exclusivos = [], [], {}
+    vistos = set() if deduplicar else None
     for detalhe in data["detalhes"]:
         item = texto(detalhe["item"])
         chaves = {chave_relato(nome) for nome in textos(detalhe["em"])}
         if not chaves or chaves - nomes_por_chave.keys():
             raise ValueError("Cada detalhe deve apontar para relatos registrados.")
+        if vistos is not None:
+            identidade = (item, frozenset(chaves))
+            if identidade in vistos:
+                continue
+            vistos.add(identidade)
         em = {nomes_por_chave[chave] for chave in chaves}
         if contagens is not None:
             for nome in em:
@@ -109,6 +115,7 @@ def main():
     saida.add_argument("--csv", action="store_true", help="Exportar a presença de cada detalhe nos relatos em CSV")
     saida.add_argument("--csv-estatisticas", action="store_true", help="Exportar uma linha de diagnóstico por relato")
     saida.add_argument("--diagnostico", action="store_true", help="Incluir o diagnóstico na saída JSON")
+    parser.add_argument("--sem-duplicatas", dest="deduplicar", action="store_true", help="Contar só uma vez linhas idênticas de observação")
     args = parser.parse_args()
 
     try:
@@ -124,7 +131,8 @@ def main():
             )
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
-        result = run(data, incluir_estatisticas=args.csv_estatisticas or args.diagnostico)
+        result = run(data, incluir_estatisticas=args.csv_estatisticas or args.diagnostico,
+                     deduplicar=args.deduplicar)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
