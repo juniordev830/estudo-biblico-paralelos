@@ -91,3 +91,37 @@ class InputValidationTest(unittest.TestCase):
         self.assertEqual(resultado.returncode, 2, resultado.stderr)
         self.assertEqual(resultado.stdout, "")
         self.assertIn("nome do relato", resultado.stderr)
+
+    def test_unicode_incompleto_nao_produz_saida_parcial(self):
+        dados = {
+            "relatos": {"Alfa": "Referência A", "Beta": "Referência B"},
+            "detalhes": [
+                {"item": "Observação válida", "em": ["Alfa"]},
+                {"item": "Observação incompleta \ud800", "em": ["Beta"]},
+            ],
+        }
+        for flags in ((), ("--diagnostico",), ("--csv",), ("--csv-estatisticas",)):
+            with self.subTest(flags=flags):
+                resultado = subprocess.run(
+                    [sys.executable, str(ROOT / "app.py"), "-", *flags],
+                    input=json.dumps(dados), capture_output=True, encoding="utf-8", timeout=10,
+                )
+                self.assertEqual(resultado.returncode, 2, resultado.stderr)
+                self.assertEqual(resultado.stdout, "")
+                self.assertNotIn("Traceback", resultado.stderr)
+                self.assertIn("Unicode incompleto", resultado.stderr)
+
+    def test_unicode_completo_e_preservado_em_json_e_csv(self):
+        dados = {
+            "relatos": {"Alfa": "Referência A", "Béta": "Referência B"},
+            "detalhes": [{"item": "Anotação 📖", "em": ["Beta"]}],
+        }
+        for flags in ((), ("--csv",)):
+            with self.subTest(flags=flags):
+                resultado = subprocess.run(
+                    [sys.executable, str(ROOT / "app.py"), "-", *flags],
+                    input=json.dumps(dados), capture_output=True, encoding="utf-8", timeout=10,
+                )
+                self.assertEqual(resultado.returncode, 0, resultado.stderr)
+                self.assertIn("Anotação 📖", resultado.stdout)
+                self.assertIn("Béta", resultado.stdout)

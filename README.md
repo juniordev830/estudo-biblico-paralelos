@@ -21,6 +21,11 @@ Use nomes de relatos que mantenham texto após ignorar os acentos.
 Um nome composto apenas por um acento solto é inválido tanto na lista
 de relatos quanto nas referências de cada detalhe.
 
+Nomes, referências e anotações precisam ser representáveis em UTF-8.
+Um caractere incompleto no arquivo importado interrompe a validação antes
+de produzir qualquer relatório; acentos e caracteres completos são preservados.
+Veja os [critérios](docs/specs/texto-utf8-completo.md).
+
 ## Fontes e exemplos
 
 Os exemplos incluem referências bíblicas, perguntas e anotações de demonstração. Consulte o texto e o contexto em uma [tradução publicada pela Sociedade Bíblica do Brasil](https://www.sbb.org.br/traducoes-da-biblia). Para aprofundar, o catálogo da [Nova Bíblia de Estudo Almeida](https://www.sbb.org.br/nova-almeida/biblias-de-estudo/biblia-de-estudo-almeida) e o do [Comentário Bíblico Pentecostal do Novo Testamento, CPAD](https://www.cpad.com.br/comentario-biblico-pentecostal-novo-testamento-/p) ajudam a identificar edições. Registre as páginas verificadas na sua própria consulta.

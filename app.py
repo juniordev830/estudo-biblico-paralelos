@@ -4,6 +4,10 @@
 def texto(value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Use texto não vazio.")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("O texto contém um caractere Unicode incompleto.") from None
     return value.strip()
 
 
