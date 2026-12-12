@@ -76,3 +76,15 @@ linhas com o mesmo texto (após tirar espaços das pontas) e os mesmos relatos,
 independentemente da ordem dos relatos em cada linha. Se o texto ou o conjunto
 de relatos for diferente, as duas observações continuam no relatório. A opção
 funciona com JSON, `--csv` e `--csv-estatisticas` e não modifica o arquivo.
+
+## Filtrar observações por presença
+
+`python app.py exemplo.json --tipo-detalhe exclusivos` mostra só as
+observações registradas em um único relato. Use `comuns` para as registradas
+em todos, ou `parciais` para as registradas em pelo menos dois, mas não em
+todos. Com apenas dois relatos, não há observações parciais.
+
+O filtro mantém todos os relatos e sua ordem. Funciona com `--csv`,
+`--csv-estatisticas`, `--diagnostico` e `--sem-duplicatas`. As estatísticas
+consideram apenas as observações selecionadas. Sem filtro, o relatório
+continua incluindo todas as observações.
