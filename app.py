@@ -25,7 +25,20 @@ def chave_relato(nome):
     return chave
 
 
-def run(data, *, incluir_estatisticas=False, deduplicar=False):
+TIPOS_DETALHE = ("comuns", "parciais", "exclusivos")
+
+
+def classificar_detalhe(quantidade, total):
+    if quantidade == total:
+        return "comuns"
+    if quantidade == 1:
+        return "exclusivos"
+    return "parciais"
+
+
+def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None):
+    if tipo_detalhe is not None and tipo_detalhe not in TIPOS_DETALHE:
+        raise ValueError("Tipo de detalhe inválido.")
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["detalhes"], list) or any(not isinstance(item, dict) for item in data["detalhes"]):
@@ -54,6 +67,9 @@ def run(data, *, incluir_estatisticas=False, deduplicar=False):
         chaves = {chave_relato(nome) for nome in textos(detalhe["em"])}
         if not chaves or chaves - nomes_por_chave.keys():
             raise ValueError("Cada detalhe deve apontar para relatos registrados.")
+        tipo = classificar_detalhe(len(chaves), len(relatos))
+        if tipo_detalhe is not None and tipo != tipo_detalhe:
+            continue
         if vistos is not None:
             identidade = (item, frozenset(chaves))
             if identidade in vistos:
@@ -64,9 +80,9 @@ def run(data, *, incluir_estatisticas=False, deduplicar=False):
             for nome in em:
                 contagens[nome] += 1
         matriz.append({"item": item, "presenca": {nome: nome in em for nome in relatos}})
-        if len(em) == len(relatos):
+        if tipo == "comuns":
             comuns.append(item)
-        if len(em) == 1:
+        elif tipo == "exclusivos":
             exclusivos.setdefault(next(iter(em)), []).append(item)
     resultado = {"relatos": relatos, "matriz": matriz, "comuns": comuns, "exclusivos": exclusivos}
     if contagens is not None:
@@ -116,6 +132,10 @@ def main():
     saida.add_argument("--csv-estatisticas", action="store_true", help="Exportar uma linha de diagnóstico por relato")
     saida.add_argument("--diagnostico", action="store_true", help="Incluir o diagnóstico na saída JSON")
     parser.add_argument("--sem-duplicatas", dest="deduplicar", action="store_true", help="Contar só uma vez linhas idênticas de observação")
+    parser.add_argument(
+        "--tipo-detalhe", choices=TIPOS_DETALHE,
+        help="Filtrar observações registradas em todos, em alguns (dois ou mais, mas não todos) ou em um único relato",
+    )
     args = parser.parse_args()
 
     try:
@@ -132,7 +152,7 @@ def main():
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
         result = run(data, incluir_estatisticas=args.csv_estatisticas or args.diagnostico,
-                     deduplicar=args.deduplicar)
+                     deduplicar=args.deduplicar, tipo_detalhe=args.tipo_detalhe)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
