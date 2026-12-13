@@ -78,3 +78,32 @@ class FiltroDetalhesCliTest(unittest.TestCase):
         self.assertEqual(resultado.returncode, 0, resultado.stderr)
         self.assertEqual(len(resultado.stdout.splitlines()), 1)
         self.assertIn(b'"detalhe";"relato";"referencia";"presente"', resultado.stdout)
+
+    def test_busca_combina_com_presenca_e_preserva_texto_original(self):
+        dados = dict(DADOS, detalhes=[
+            {"item": "Ação   no pátio", "em": ["A", "B"]},
+            {"item": "Ação no pátio", "em": ["C"]},
+            {"item": "Ponte", "em": ["A", "B"]},
+        ])
+        resultado = self.cli("--busca-detalhe", "ACAO no PA\u0301TIO",
+                             "--tipo-detalhe", "parciais", "--diagnostico", dados=dados)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        relatorio = json.loads(resultado.stdout)
+        self.assertEqual([linha["item"] for linha in relatorio["matriz"]], ["Ação   no pátio"])
+        self.assertEqual(relatorio["estatisticas"]["A"]["observados"], 1)
+        self.assertEqual(relatorio["estatisticas"]["C"]["nao_registrados"], 1)
+        resultado = self.cli("--busca-detalhe", "inexistente", "--csv", dados=dados)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(resultado.stdout.splitlines(),
+                         [b'"detalhe";"relato";"referencia";"presente"'])
+
+    def test_busca_rejeita_termo_vazio_e_nao_oculta_erro_nos_dados(self):
+        resultado = self.cli("--busca-detalhe", "\u0301 ")
+        self.assertEqual(resultado.returncode, 2)
+        self.assertEqual(resultado.stdout, b"")
+        self.assertIn(b"busca", resultado.stderr)
+        dados = dict(DADOS, detalhes=[*DADOS["detalhes"], {"item": "Torre", "em": ["X"]}])
+        resultado = self.cli("--busca-detalhe", "Janela", dados=dados)
+        self.assertEqual(resultado.returncode, 2)
+        self.assertEqual(resultado.stdout, b"")
+        self.assertIn(b"relatos registrados", resultado.stderr)
