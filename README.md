@@ -88,3 +88,9 @@ O filtro mantém todos os relatos e sua ordem. Funciona com `--csv`,
 `--csv-estatisticas`, `--diagnostico` e `--sem-duplicatas`. As estatísticas
 consideram apenas as observações selecionadas. Sem filtro, o relatório
 continua incluindo todas as observações.
+
+Para localizar um trecho nas anotações, use
+`python app.py exemplo.json --busca-detalhe "paes"`. A busca ignora
+diferenças de maiúsculas, acentos e quantidade de espaços, sem reescrever
+o texto exibido. Pode ser combinada com o filtro de presença e com as
+exportações. O diagnóstico considera só os resultados selecionados.

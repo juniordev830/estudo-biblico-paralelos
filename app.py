@@ -17,9 +17,13 @@ def textos(items):
     return [texto(item) for item in items]
 
 
+def normalizar_busca(valor):
+    normalizado = normalize("NFKD", valor.casefold())
+    return " ".join("".join(c for c in normalizado if not combining(c)).split())
+
+
 def chave_relato(nome):
-    normalizado = normalize("NFKD", texto(nome).casefold())
-    chave = " ".join("".join(c for c in normalizado if not combining(c)).split())
+    chave = normalizar_busca(texto(nome))
     if not chave:
         raise ValueError("O nome do relato deve manter texto após normalização.")
     return chave
@@ -36,7 +40,14 @@ def classificar_detalhe(quantidade, total):
     return "parciais"
 
 
-def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None):
+def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None, busca_detalhe=None):
+    termo = None
+    if busca_detalhe is not None:
+        if not isinstance(busca_detalhe, str):
+            raise ValueError("A busca de detalhes deve conter texto.")
+        termo = normalizar_busca(busca_detalhe)
+        if not termo:
+            raise ValueError("A busca de detalhes deve conter texto.")
     if tipo_detalhe is not None and tipo_detalhe not in TIPOS_DETALHE:
         raise ValueError("Tipo de detalhe inválido.")
     if not isinstance(data, dict):
@@ -69,6 +80,8 @@ def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None
             raise ValueError("Cada detalhe deve apontar para relatos registrados.")
         tipo = classificar_detalhe(len(chaves), len(relatos))
         if tipo_detalhe is not None and tipo != tipo_detalhe:
+            continue
+        if termo is not None and termo not in normalizar_busca(item):
             continue
         if vistos is not None:
             identidade = (item, frozenset(chaves))
@@ -136,6 +149,7 @@ def main():
         "--tipo-detalhe", choices=TIPOS_DETALHE,
         help="Filtrar observações registradas em todos, em alguns (dois ou mais, mas não todos) ou em um único relato",
     )
+    parser.add_argument("--busca-detalhe", help="Buscar trecho em observações sem distinguir maiúsculas ou acentos")
     args = parser.parse_args()
 
     try:
@@ -152,7 +166,8 @@ def main():
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
         result = run(data, incluir_estatisticas=args.csv_estatisticas or args.diagnostico,
-                     deduplicar=args.deduplicar, tipo_detalhe=args.tipo_detalhe)
+                     deduplicar=args.deduplicar, tipo_detalhe=args.tipo_detalhe,
+                     busca_detalhe=args.busca_detalhe)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
