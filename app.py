@@ -40,7 +40,7 @@ def classificar_detalhe(quantidade, total):
     return "parciais"
 
 
-def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None, busca_detalhe=None):
+def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None, busca_detalhe=None, em_relatos=()):
     termo = None
     if busca_detalhe is not None:
         if not isinstance(busca_detalhe, str):
@@ -67,6 +67,9 @@ def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None
         relatos[exibicao] = texto(referencia)
     if len(relatos) < 2:
         raise ValueError("Inclua pelo menos dois relatos.")
+    relatos_exigidos = {chave_relato(nome) for nome in em_relatos}
+    if relatos_exigidos - nomes_por_chave.keys():
+        raise ValueError("O filtro --em-relato deve indicar um relato cadastrado.")
     diagnostico = data.get("diagnostico", False)
     if not isinstance(diagnostico, bool):
         raise ValueError("O campo diagnostico deve ser booleano.")
@@ -78,6 +81,8 @@ def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None
         chaves = {chave_relato(nome) for nome in textos(detalhe["em"])}
         if not chaves or chaves - nomes_por_chave.keys():
             raise ValueError("Cada detalhe deve apontar para relatos registrados.")
+        if not relatos_exigidos.issubset(chaves):
+            continue
         tipo = classificar_detalhe(len(chaves), len(relatos))
         if tipo_detalhe is not None and tipo != tipo_detalhe:
             continue
@@ -150,6 +155,8 @@ def main():
         help="Filtrar observações registradas em todos, em alguns (dois ou mais, mas não todos) ou em um único relato",
     )
     parser.add_argument("--busca-detalhe", help="Buscar trecho em observações sem distinguir maiúsculas ou acentos")
+    parser.add_argument("--em-relato", action="append", default=[], metavar="NOME",
+                        help="Manter detalhes presentes no relato (repetível; exige todos os indicados)")
     args = parser.parse_args()
 
     try:
@@ -167,7 +174,7 @@ def main():
             raise ValueError("A entrada deve ser um objeto JSON.")
         result = run(data, incluir_estatisticas=args.csv_estatisticas or args.diagnostico,
                      deduplicar=args.deduplicar, tipo_detalhe=args.tipo_detalhe,
-                     busca_detalhe=args.busca_detalhe)
+                     busca_detalhe=args.busca_detalhe, em_relatos=args.em_relato)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:

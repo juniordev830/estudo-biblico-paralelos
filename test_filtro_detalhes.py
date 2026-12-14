@@ -107,3 +107,27 @@ class FiltroDetalhesCliTest(unittest.TestCase):
         self.assertEqual(resultado.returncode, 2)
         self.assertEqual(resultado.stdout, b"")
         self.assertIn(b"relatos registrados", resultado.stderr)
+
+    def test_filtra_observacoes_presentes_em_todos_os_relatos_pedidos(self):
+        result = self.cli("--em-relato", " a ", "--em-relato", "b", "--em-relato", "A",
+                          "--tipo-detalhe", "parciais", "--sem-duplicatas", "--diagnostico")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["relatos"], DADOS["relatos"])
+        self.assertEqual(report["matriz"], [
+            {"item": "Janela", "presenca": {"A": True, "B": True, "C": False}},
+        ])
+        self.assertEqual(report["estatisticas"]["C"]["nao_registrados"], 1)
+
+    def test_erro_de_relato_e_catalogo_invalido_nao_geram_csv_parcial(self):
+        for nome, dados, mensagem in [
+            ("X", DADOS, b"relato cadastrado"),
+            ("", DADOS, b"texto"),
+            ("C", dict(DADOS, detalhes=[*DADOS["detalhes"], {"item": "Erro", "em": ["X"]}]),
+             b"relatos registrados"),
+        ]:
+            with self.subTest(nome=nome, mensagem=mensagem):
+                result = self.cli("--em-relato", nome, "--csv", dados=dados)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(mensagem, result.stderr)

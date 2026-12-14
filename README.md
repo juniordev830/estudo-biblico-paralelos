@@ -89,6 +89,14 @@ O filtro mantém todos os relatos e sua ordem. Funciona com `--csv`,
 consideram apenas as observações selecionadas. Sem filtro, o relatório
 continua incluindo todas as observações.
 
+Para ver apenas detalhes registrados em relatos específicos, use
+`python app.py exemplo.json --em-relato Mateus --em-relato João`. Repetir a
+opção exige presença em todos os relatos indicados, sem distinguir acentos
+ou maiúsculas. O filtro funciona com JSON, CSV e diagnóstico; as colunas dos
+demais relatos são preservadas para comparação. Pode ser combinado com
+`--tipo-detalhe`, `--busca-detalhe` e `--sem-duplicatas`.
+
+
 Para localizar um trecho nas anotações, use
 `python app.py exemplo.json --busca-detalhe "paes"`. A busca ignora
 diferenças de maiúsculas, acentos e quantidade de espaços, sem reescrever
