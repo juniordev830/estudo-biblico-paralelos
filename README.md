@@ -6,12 +6,36 @@ Monte uma matriz para comparar detalhes que o leitor identificou em relatos para
 
 ## Rodar
 
-Python 3.10 ou mais recente. Cada execução lê um JSON local e imprime outro JSON no terminal.
+Na raiz do repositório, use Python 3.10 ou mais recente. Não é preciso
+instalar pacotes: a ferramenta e os testes usam a biblioteca padrão.
 
 ```bash
 python app.py exemplo.json
-python -m unittest -v
+python -m unittest discover -v
 ```
+
+Se seu sistema expõe o Python 3 como `python3`, use esse nome nos comandos.
+Os testes rodam no GitHub Actions com Python 3.10 e 3.12.
+
+### Primeiro estudo
+
+O [arquivo de exemplo](exemplo.json) compara três passagens sobre a
+multiplicação dos pães. A execução acima retorna duas linhas em `matriz`:
+
+| Observação anotada | Mateus | Marcos | João |
+| --- | --- | --- | --- |
+| Cinco pães e dois peixes | Sim | Sim | Sim |
+| Menção ao rapaz | Não registrada | Não registrada | Sim |
+
+No JSON, a primeira observação entra em `comuns`, e a segunda aparece
+em `exclusivos.joao`. Um `false` em `presenca` indica que a observação
+não foi marcada naquele relato no arquivo de entrada. Não é uma conclusão
+automática sobre o texto bíblico.
+
+Para iniciar outro estudo, copie o exemplo para um novo arquivo, altere
+`relatos` (chave curta → referência) e `detalhes` (texto em `item`,
+lista de chaves em `em`), salve em UTF-8 e passe o novo arquivo no lugar
+de `exemplo.json`. O programa lê as anotações sem modificar o arquivo.
 
 ## Uso
 
