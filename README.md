@@ -4,6 +4,33 @@
 
 Monte uma matriz para comparar detalhes que o leitor identificou em relatos paralelos.
 
+## Mapa de arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+A CLI lê um JSON local ou a entrada padrão e não altera o original. O relatório compara os dados fornecidos; não verifica o texto bíblico nem substitui a consulta às fontes.
+
+```mermaid
+flowchart TD
+  subgraph APP["Comparação local"]
+    I("Entrada JSON de exemplo<br/>exemplo.json")
+    C("CLI e validação da entrada<br/>app.py · main")
+    D("Comparação, filtros e diagnóstico<br/>app.py · run")
+    E("Exportação tabular<br/>relatorio_csv.py")
+    J("Saída JSON no terminal<br/>app.py · main")
+    I -->|"fornece relatos e observações"| C
+    C -->|"valida e seleciona opções"| D
+    D -->|"devolve resultado para exportar"| C
+    C -->|"formata detalhes ou estatísticas"| E
+    C -->|"imprime a saída padrão"| J
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440;
+  class I,C,D,E,J card;
+  style APP fill:#e4e8fb,stroke:#9b8cba,color:#232642;
+```
+
+Código e dados: [`exemplo.json`](exemplo.json) · [`app.py`](app.py) · [`relatorio_csv.py`](relatorio_csv.py).
+
 ## Rodar
 
 Na raiz do repositório, use Python 3.10 ou mais recente. Não é preciso
