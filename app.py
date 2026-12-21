@@ -149,6 +149,7 @@ def main():
     saida.add_argument("--csv", action="store_true", help="Exportar a presença de cada detalhe nos relatos em CSV")
     saida.add_argument("--csv-estatisticas", action="store_true", help="Exportar uma linha de diagnóstico por relato")
     saida.add_argument("--diagnostico", action="store_true", help="Incluir o diagnóstico na saída JSON")
+    saida.add_argument("--totais", action="store_true", help="Exibir só contagens, sem referências ou anotações")
     parser.add_argument("--sem-duplicatas", dest="deduplicar", action="store_true", help="Contar só uma vez linhas idênticas de observação")
     parser.add_argument(
         "--tipo-detalhe", choices=TIPOS_DETALHE,
@@ -181,7 +182,16 @@ def main():
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    if args.csv:
+    if args.totais:
+        observacoes = len(result["matriz"])
+        comuns = len(result["comuns"])
+        exclusivas = sum(map(len, result["exclusivos"].values()))
+        print(json.dumps({
+            "relatos": len(result["relatos"]), "observacoes": observacoes,
+            "comuns": comuns, "parciais": observacoes - comuns - exclusivas,
+            "exclusivas": exclusivas,
+        }, indent=2))
+    elif args.csv:
         escrever_csv(result, sys.stdout)
     elif args.csv_estatisticas:
         escrever_estatisticas_csv(result, sys.stdout)
