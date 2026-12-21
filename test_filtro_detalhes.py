@@ -131,3 +131,32 @@ class FiltroDetalhesCliTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, b"")
                 self.assertIn(mensagem, result.stderr)
+
+    def test_totais_contam_presenca_sem_divulgar_textos(self):
+        resultado = self.cli("--totais", "--sem-duplicatas")
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(json.loads(resultado.stdout), {
+            "relatos": 3, "observacoes": 3, "comuns": 1,
+            "parciais": 1, "exclusivas": 1,
+        })
+
+    def test_totais_respeitam_busca_sem_resultado(self):
+        resultado = self.cli("--totais", "--busca-detalhe", "inexistente")
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(json.loads(resultado.stdout), {
+            "relatos": 3, "observacoes": 0, "comuns": 0,
+            "parciais": 0, "exclusivas": 0,
+        })
+
+    def test_totais_nao_emitem_relatorio_com_entrada_invalida(self):
+        dados = dict(DADOS, detalhes=[*DADOS["detalhes"], {"item": "Outro", "em": ["X"]}])
+        resultado = self.cli("--totais", "--tipo-detalhe", "comuns", dados=dados)
+        self.assertEqual((resultado.returncode, resultado.stdout), (2, b""))
+        self.assertIn(b"relatos registrados", resultado.stderr)
+
+    def test_totais_nao_combinam_com_outros_formatos(self):
+        for outra in ("--diagnostico", "--csv", "--csv-estatisticas"):
+            with self.subTest(outra=outra):
+                resultado = self.cli("--totais", outra)
+                self.assertEqual((resultado.returncode, resultado.stdout), (2, b""))
+                self.assertIn(b"not allowed with argument", resultado.stderr)

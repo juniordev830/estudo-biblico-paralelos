@@ -113,6 +113,16 @@ relato, inclusive relatos sem registros. As colunas são relato, referência,
 quantidades observadas, não registradas e exclusivas, e percentual registrado
 (com ponto decimal). Não combine `--csv-estatisticas` com `--csv`.
 
+## Compartilhar só os totais
+
+`python app.py exemplo.json --totais` gera JSON com as quantidades de relatos
+e de observações comuns, parciais e exclusivas, sem nomes, referências ou
+texto das anotações. As contagens de observações respeitam os filtros e
+`--sem-duplicatas`; o número de relatos é o total cadastrado. O resultado
+descreve apenas as anotações selecionadas, não o conteúdo completo dos
+textos bíblicos. Não combine com `--csv`, `--csv-estatisticas` ou
+`--diagnostico`.
+
 ## Código e roteiro de estudo
 
 Como diferenciar na saída uma observação ausente de uma divergência explícita entre relatos? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
