@@ -24,3 +24,7 @@ jobs:
         run: python -m unittest discover -v
       - name: Executar exemplo
         run: python app.py exemplo.json
+      - name: Validar pacote de distribuição
+        run: python tools/verificar_pacote.py
+      - name: Medir comparação sintética
+        run: python tools/benchmark.py
