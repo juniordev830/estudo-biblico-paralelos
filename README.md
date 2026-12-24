@@ -14,8 +14,8 @@ A CLI lê um JSON local ou a entrada padrão e não altera o original. O relató
 flowchart TD
   subgraph APP["Comparação local"]
     I("Entrada JSON de exemplo<br/>exemplo.json")
-    C("CLI e validação da entrada<br/>app.py · main")
-    D("Comparação, filtros e diagnóstico<br/>app.py · run")
+    C("CLI e leitura limitada<br/>app.py · abrir_regular / main")
+    D("Comparação, filtros e limites<br/>app.py · run")
     E("Exportação tabular<br/>relatorio_csv.py")
     J("Saída JSON no terminal<br/>app.py · main")
     I -->|"fornece relatos e observações"| C
@@ -163,3 +163,49 @@ Para localizar um trecho nas anotações, use
 diferenças de maiúsculas, acentos e quantidade de espaços, sem reescrever
 o texto exibido. Pode ser combinada com o filtro de presença e com as
 exportações. O diagnóstico considera só os resultados selecionados.
+
+
+## Segurança e limites
+
+O programa local não usa rede, banco de dados ou telemetria. A entrada tem
+limite de 1.000.000 bytes, decodificação UTF-8 (BOM aceito), rejeição de
+chaves JSON repetidas e controles C0/C1/DEL, exceto tabulação e quebras de
+linha permitidas no texto. Para nomes de arquivo, exige arquivo regular
+sem link simbólico final; confirma o descritor após abrir no Linux.
+A entrada padrão também permanece disponível e limitada em bytes.
+
+A matriz selecionada tem até 50.000 células (relatos × observações), e
+o volume de exportação estimado conservadoramente, considerando repetições
+e escapes, não ultrapassa 16.000.000 bytes. Use filtros ou divida estudos
+grandes; entradas inválidas falham sem emitir relatório parcial, com código
+2. Erros de leitura e chaves JSON duplicadas não expõem caminhos ou nomes.
+A CLI é somente leitura; faça backup dos seus arquivos. O redirecionamento
+do shell é responsabilidade do operador: não redirecione para o original.
+CSV neutraliza prefixos de fórmulas comuns; JSON e CSV detalhados ainda
+contêm as anotações fornecidas. Use --totais para compartilhar contagens.
+
+## Versão 1.0.0 e distribuição
+
+Escopo: ferramenta de comparação local, Linux com Python 3.10/3.12, sem
+download de corpus, autenticação, banco, servidor ou análise automática
+da Bíblia. A licença [MIT](LICENSE) acompanha código e documentação.
+O exemplo inclui referências e observações breves sobre as narrativas,
+não uma tradução bíblica ou comentário distribuído. Links externos são
+referências de consulta, não dependências ou obras incluídas.
+
+Em uma cópia limpa, gere um ZIP de código-fonte com lista explícita de
+arquivos (sem estudo pessoal, dependências instaladas ou histórico Git):
+
+```sh
+python tools/pacote.py estudo-biblico-paralelos-1.0.0.zip
+python tools/verificar_pacote.py
+python tools/benchmark.py
+```
+
+A verificação gera dois ZIPs em diretório temporário, compara SHA-256,
+extrai e executa todos os testes e comandos principais, conferindo a
+integridade da entrada. O pacote não inclui o interpretador. Para retornar
+à versão anterior, mantenha o ZIP anterior separado, extraia-o em outro
+diretório e execute-o com uma cópia das anotações; não há migração de dados.
+Mudanças em [CHANGELOG.md](CHANGELOG.md). O benchmark reporta medianas de
+cinco execuções com dados fictícios; não é garantia de latência.

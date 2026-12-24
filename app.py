@@ -8,6 +8,8 @@ def texto(value):
         value.encode("utf-8")
     except UnicodeEncodeError:
         raise ValueError("O texto contém um caractere Unicode incompleto.") from None
+    if any((ord(c) < 32 and c not in "\t\r\n") or 127 <= ord(c) <= 159 for c in value):
+        raise ValueError("O texto contém caracteres de controle inválidos.")
     return value.strip()
 
 
@@ -27,6 +29,10 @@ def chave_relato(nome):
     if not chave:
         raise ValueError("O nome do relato deve manter texto após normalização.")
     return chave
+
+
+MAX_CELULAS = 50_000
+MAX_VOLUME_ESTIMADO = 16_000_000
 
 
 TIPOS_DETALHE = ("comuns", "parciais", "exclusivos")
@@ -74,6 +80,11 @@ def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None
     if not isinstance(diagnostico, bool):
         raise ValueError("O campo diagnostico deve ser booleano.")
     contagens = dict.fromkeys(relatos, 0) if diagnostico or incluir_estatisticas else None
+    # Limite conservador para qualquer formato: JSON indentado ou CSV
+    # (incluindo repetição de referências e texto em cada célula).
+    custo_relatos = sum(128 + 6 * len(nome.encode("utf-8")) +
+                        6 * len(ref.encode("utf-8")) for nome, ref in relatos.items())
+    volume = custo_relatos
     matriz, comuns, exclusivos = [], [], {}
     vistos = set() if deduplicar else None
     for detalhe in data["detalhes"]:
@@ -93,6 +104,11 @@ def run(data, *, incluir_estatisticas=False, deduplicar=False, tipo_detalhe=None
             if identidade in vistos:
                 continue
             vistos.add(identidade)
+        if (len(matriz) + 1) * len(relatos) > MAX_CELULAS:
+            raise ValueError("A matriz ultrapassa 50.000 células; reduza a seleção.")
+        volume += custo_relatos + 6 * len(item.encode("utf-8")) * len(relatos)
+        if volume > MAX_VOLUME_ESTIMADO:
+            raise ValueError("O volume estimado da exportação excede o limite; reduza a seleção.")
         em = {nomes_por_chave[chave] for chave in chaves}
         if contagens is not None:
             for nome in em:
@@ -122,6 +138,8 @@ from contextlib import nullcontext
 import sys
 from relatorio_csv import escrever_csv, escrever_estatisticas_csv
 import json
+import os
+import stat
 from pathlib import Path
 from unicodedata import combining, normalize
 
@@ -130,7 +148,7 @@ def objeto_sem_campos_repetidos(pares):
     objeto = {}
     for chave, valor in pares:
         if chave in objeto:
-            raise ValueError(f"Campo JSON repetido: {chave!r}.")
+            raise ValueError("Campo JSON repetido.")
         objeto[chave] = valor
     return objeto
 
@@ -140,6 +158,23 @@ def rejeitar_constante_json(constante):
 
 
 MAX_JSON_BYTES = 1_000_000
+
+
+def abrir_regular(caminho):
+    """Rejeita links finais e arquivos especiais antes de ler; confirma o descritor."""
+    antes = Path(caminho).lstat()
+    if not stat.S_ISREG(antes.st_mode):
+        raise ValueError("A entrada deve ser um arquivo regular, sem link simbólico.")
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(caminho, flags)
+    try:
+        depois = os.fstat(fd)
+        if not stat.S_ISREG(depois.st_mode) or (antes.st_dev, antes.st_ino) != (depois.st_dev, depois.st_ino):
+            raise ValueError("A entrada mudou durante a abertura.")
+        return os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
 
 
 def main():
@@ -161,7 +196,7 @@ def main():
     args = parser.parse_args()
 
     try:
-        entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else Path(args.entrada).open("rb")
+        entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else abrir_regular(args.entrada)
         with entrada as source:
             raw = source.read(MAX_JSON_BYTES + 1)
         if len(raw) > MAX_JSON_BYTES:
@@ -178,7 +213,13 @@ def main():
                      busca_detalhe=args.busca_detalhe, em_relatos=args.em_relato)
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
-    except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
+    except OSError:
+        parser.exit(2, "Não foi possível ler a entrada.\n")
+    except UnicodeError:
+        parser.exit(2, "A entrada deve estar em UTF-8 válido.\n")
+    except (KeyError, TypeError):
+        parser.exit(2, "Campos obrigatórios ausentes ou formato inválido.\n")
+    except ValueError as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
